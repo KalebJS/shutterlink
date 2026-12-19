@@ -1,0 +1,44 @@
+default_stages: [pre-commit]
+minimum_pre_commit_version: "4.0.0"
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+        exclude: '\.(webp|png|jpe?g|gif|jar|apk)$'
+      - id: end-of-file-fixer
+        exclude: '\.(webp|png|jpe?g|gif|jar|apk)$'
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-added-large-files
+        args: [--maxkb=2048]
+      - id: detect-private-key
+      - id: mixed-line-ending
+        args: [--fix=lf]
+        exclude: '^(gradlew\.bat|.*\.(webp|png|jpe?g|gif|jar|apk))$'
+
+  - repo: https://github.com/commitizen-tools/commitizen
+    rev: v4.20.1
+    hooks:
+      - id: commitizen
+        stages: [commit-msg]
+
+  - repo: local
+    hooks:
+      - id: gradle-unit-tests-coverage
+        name: Gradle unit tests + Kover coverage gate
+        entry: scripts/precommit-gradle.sh :app:testDebugUnitTest :app:koverVerifyDebug
+        language: system
+        pass_filenames: false
+        files: '^(app/|build\.gradle\.kts|settings\.gradle\.kts|gradle\.properties|gradle/)'
+      - id: android-lint
+        name: Android lint (debug)
+        entry: scripts/precommit-gradle.sh :app:lintDebug
+        language: system
+        pass_filenames: false
+        files: '^(app/|build\.gradle\.kts|settings\.gradle\.kts|gradle\.properties|gradle/)'

@@ -1,117 +1,70 @@
-# Getting Started
-Shutterlink uses a similar connection process to the official Panasonic app, however you may no longer have access to the original manual that came with your camera.
-Panasonic actually provides free copies of most manuals, but for convenience I've created this guide.
+# Getting Started with Shutterlink 2.0
 
-Shutterlink supports two different connection methods: remote view and background connection.
-* Remote view allows you to see and download the images stored on the camera.
-* Background connection allows you to use the auto-send functionality of the  
-camera to download images as you take them. You can optinally choose to send  
-lower-quality images for sharing on social media.
----
-## View and download stored images
-Start by opening the menu on your camera. Navigate to the Wi-Fi sub-menu.
+Shutterlink uses the same Wi-Fi connection style as Panasonic's Image App, but is tuned for the **LUMIX GX85 / GX80**. The camera saves its Wi-Fi settings, so after the first setup you can normally use **Select a Destination from History** on the camera.
 
-<img src="menu-screenshots/main-menu.jpg" width="400">
+## 1. Browse photos on the GX85/GX80
 
-Your screen should look like this:
+1. On the camera open **Wi-Fi → New Connection → Remote Shooting & View**.
+2. The camera creates its own Wi-Fi network. On the phone, join that network from system Wi-Fi settings. If Android asks whether to stay connected despite no internet, choose **Stay connected**.
+3. Open Shutterlink. On **Home**, tap **Wi-Fi settings** if you need to jump to the network picker.
+4. Tap **Connect**. On Android 17, allow **Local network** access when prompted. This is required for Shutterlink to talk to the camera on your Wi-Fi.
+5. If the camera screen shows a connection prompt, press **Yes/Set** on the camera. Shutterlink shows **“Accept on your GX85”** and continues by itself once you accept. Keep the camera awake.
+6. When the Home card says **Connected**, tap **Open gallery**.
 
-<img src="menu-screenshots/wifi-menu.jpg" width="400">
+### Gallery
 
-Open "Wi-Fi Function" and choose "New Connection" (even if you've already tried Panasonic's official app, a new connection is probably still required)
+- The newest 21 items appear first. Wait for the progress indicator on the first load.
+- Tap **Older** to go to the next older page, and **Newer** to come back. The buttons disable at the beginning and end of the card.
+- Tap a thumbnail to open the preview. The preview uses the camera's large preview resource without downloading the full original.
+- Tap **Download** to stream the original into Shutterlink staging, validate it, and save it to **DCIM/Shutterlink** with the real capture date. Videos are saved to the same folder. Open it from the snackbar if your gallery app can display it.
+- **Refresh** re-reads the card count and jumps back to the newest page. **X** disconnects.
 
-<img src="menu-screenshots/new-connection.jpg" width="400">
+### Remote shutter
 
-Choose "Remote Shooting and View"
+While connected, press **volume up or volume down** to release the camera shutter. Shutterlink shows a toast. Refresh the gallery afterwards to see the new photo. (Volume keys behave normally when no camera is connected.)
 
-<img src="menu-screenshots/remote-view.jpg" width="400">
+### If connection fails
 
-The camera will prompt you to connect to its WiFi network with a screen like this one. Once you see this screen, you can continue this guide on your phone.
+- Confirm the phone is on the camera's Wi-Fi network, not mobile data or home Wi-Fi.
+- Close Panasonic Image App on any phone/tablet; only one controller can own a LUMIX camera at a time.
+- Make sure the GX85 is still in **Remote Shooting & View** and has not gone to sleep.
+- If the camera accepted the connection but discovery still finds nothing, tap **Connect by IP instead**. In direct camera Wi-Fi mode the usual address is `192.168.54.1`. If the camera is joined to your home Wi-Fi, use the address your router assigned to it.
+- On Android 17, check **Settings → Apps → Shutterlink → Permissions → Nearby devices / Local network** and allow it.
 
-<img src="menu-screenshots/please-connect.jpg" width="400">
+## 2. Live transfer (send photos while shooting)
 
-Open the Shutterlink app. You'll immediately be prompted to select a Wifi network to join. Connect to the camera's network and click "Done." If you accidentally close this box or don't see the camera's network, please connect to it from your phone settings instead. On many devices, you may need to choose "Stay connected" on your phone after connecting to the camera since the hotspot doesn't have internet access.
+1. On the GX85/GX80 open **Wi-Fi → New Connection → Send Images While Recording**.
+2. Choose **Smartphone** as the destination and **Direct** as the connection method.
+3. Choose **Manual Connection** and join the camera's Wi-Fi network from the phone.
+4. In Shutterlink's **Home** tab, find **Live transfer** and tap **Start listening**. Allow Local network access and notifications. The ongoing notification keeps receiving alive when you leave the app.
+5. On the camera, choose **Shutterlink** as the destination and confirm the image size/quality settings.
+6. Take a photo. The camera sends it to Shutterlink; it appears in **DCIM/Shutterlink** and the Live card shows the last received filename and count.
+7. Tap **Stop listening** (or use **Stop** on the notification) when finished.
 
-<img src="menu-screenshots/app-connect.png" width="400">
+## 3. Import new photos into Immich
 
-The camera screen should change to one that looks like this:
+Immich is optional. Shutterlink never uploads unless you configure it.
 
-<img src="menu-screenshots/device-connected.jpg" width="400">
+1. In Immich's web UI create an API key with **`asset.upload`** and **`user.read`** permissions and copy it.
+2. In Shutterlink open **Settings → Immich**.
+3. Enter the server URL — for example `https://immich.example.com` or, on your LAN, `http://192.168.1.20:2283`. You may paste the URL with or without `/api`.
+4. Paste the API key and tap **Test & save connection**. The key is stored encrypted with Android Keystore.
+5. Connect to the camera as described above and open **Gallery**.
+6. Tap **Import new**. Shutterlink scans the camera card, skips items already in Immich, and downloads unseen originals newest-first into private staging storage while you remain on camera Wi-Fi. You can leave the screen; import runs in a foreground service with a progress notification.
+7. When you finish and the phone reconnects to Wi-Fi with internet, Shutterlink uploads the staged originals to your Immich **timeline**. The camera hotspot is never treated as an upload network.
 
-On your phone, select "Download Images from Camera" and click "Connect".
+Notes:
 
-<img src="menu-screenshots/mode-select.png" width="400">
+- Staged originals stay in app-private storage until Immich returns `created` or `duplicate`; they are then removed. Turn on **Keep imported originals in the gallery** if you also want copies in `DCIM/Shutterlink`.
+- By default, photos you download manually or receive via Live transfer are also queued for Immich when auto-upload is enabled. Turn off **Auto-upload downloads and live transfers** in Settings if you only want the manual **Import new** button to upload.
+- If you are on camera Wi-Fi with no route to Immich, the Home/Immich cards show a waiting count. Nothing is lost; uploads resume on home Wi-Fi.
+- If your home Wi-Fi is marked metered by Android, turn off **Upload only on Wi-Fi with internet** so any validated internet connection is accepted.
+- If the API key is rejected, items pause with an “API key rejected” message. Fix the key in Settings and tap **Retry pending uploads**.
 
-At this point, the camera should briefly flash "Under remote control" and image thumbnails will appear on the screen.
+## Immich statuses
 
-The camera is now connected. To download an image, tap on it.
-
-## Remote Shutter Control
-In the image download mode, you can press either the volume up or volume down button to trigger a shutter release.
-
----
-## Automatically Send Images as you Take Them
-Start by opening the menu on your camera. Navigate to the Wi-Fi sub-menu.
-
-<img src="menu-screenshots/main-menu.jpg" width="400">
-
-Your screen should look like this:
-
-<img src="menu-screenshots/wifi-menu.jpg" width="400">
-
-Open "Wi-Fi Function" and choose "New Connection" (even if you've already tried Panasonic's official app, a new connection is probably still required)
-
-<img src="menu-screenshots/new-connection.jpg" width="400">
-
-From the resulting menu, choose "Send Images While Recording":
-
-<img src="menu-screenshots/send-images.jpg" width="400">
-
-Select "Smartphone" as the destination
-
-<img src="menu-screenshots/choose-destination.jpg" width="400">
-
-Shutterlink supports both regular wifi networks and the camera's hotspot. Since you will probably be using the auto-send functionality in the field, we will choose "Direct" as the connection method.
-
-<img src="menu-screenshots/connection-type.jpg" width="400">
-
-Choose "Manual Connection"
-
-<img src="menu-screenshots/manual-connection.jpg" width="400">
-
-The camera will prompt you to connect to its WiFi network with a screen like this one. Once you see this screen, you can continue this guide on your phone.
-
-<img src="menu-screenshots/please-connect.jpg" width="400">
-
-Open the Shutterlink app. You'll immediately be prompted to select a Wifi network to join. Connect to the camera's network and click "Done." If you accidentally close this box or don't see the camera's network, please connect to it from your phone settings instead. On many devices, you may need to choose "Stay connected" on your phone after connecting to the camera since the hotspot doesn't have internet.
-
-<img src="menu-screenshots/app-connect.png" width="400">
-
-The camera screen should change to one that looks like this:
-
-<img src="menu-screenshots/device-connected.jpg" width="400">
-
-On your phone, select "Create Background Link" and click "Connect"
-
-<img src="menu-screenshots/mode-select-2.png" width="400">
-
-Your phone will display "Searching for Camera" until it finds the camera, at which point it will attempt to pair. When you see "Connection Successful," check the camera to confirm the image settings. It may be several seconds until the camera recognizes the connection. Eventually, the camera will display this screen:
-
-<img src="menu-screenshots/select-destination.jpg" width="400">
-
-Select "Shutterlink," and wait a second until the camera displays a screen like this one:
-
-<img src="menu-screenshots/camera-connected.jpg" width="400" alt="Camera says connected">
-
-Now, you can either change the image settings or leave them as-is. By default, the camera will send a half-resolution copy of the images you take. You can change this to send anything from 640x480 images to full-size originals. Medium quality typically provides good results without taking a long time to send images. Once you have the settings set the way you like them, click "Set."
-
-The camera is now connected. When you take a picture, a copy will automatically transfer to your gallery.
-
----
-## Subsequent connections
-The pairing processes above can be done at any time, but the camera will save the connection after you do it once. For subsequent connections, you can choose "Select a Destination from History" from the Wi-Fi menu
-
-<img src="menu-screenshots/select-from-history.jpg" width="400" alt="Camera says connected">
-
-Then choose the connection from your connection history. In this picture, the auto-send connection is on top and the remote view connection is the bottom one. You can also save these connections as favorites in order to put them in the favorites menu. Once you select one of these options, the camera will display "Connecting....," at which point you can open the app and connect to the camera's hotspot.
-
-<img src="menu-screenshots/choose-previous.jpg" width="400" alt="Camera says connected">
+- **Waiting** — queued; will upload on a validated internet connection.
+- **In Immich** — uploaded or detected as a duplicate.
+- **Needs attention** — Immich rejected the API key; fix it in Settings.
+- **Failed** — the server rejected that file (for example an unsupported format). The staged file is kept; **Retry pending uploads** requeues it.
+- **Interrupted** — import stopped mid-way. Partial camera downloads stay in staging for Range resume; reconnect to the camera and use **Retry pending uploads** for items that already have a complete local or staged copy, or run **Import new** again.
