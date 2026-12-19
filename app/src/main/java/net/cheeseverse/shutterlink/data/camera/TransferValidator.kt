@@ -25,13 +25,16 @@ object TransferValidator {
             val head = ByteArray(2)
             raf.readFully(head)
             if (head[0] != 0xFF.toByte() || head[1] != 0xD8.toByte()) return false
-            val tailLen = minOf(file.length(), 4098L).toInt()
+            // GX85 originals carry a small trailer after EOI (FF padding plus up to a few
+            // hundred bytes of camera data), so look for EOI within the final 8 KB.
+            val tailLen = minOf(file.length(), 8192L).toInt()
             val tail = ByteArray(tailLen)
             raf.seek(file.length() - tailLen)
             raf.readFully(tail)
-            var end = tail.size - 1
-            while (end >= 0 && (tail[end] == 0xFF.toByte() || tail[end] == 0x00.toByte())) end--
-            return end >= 1 && tail[end] == 0xD9.toByte() && tail[end - 1] == 0xFF.toByte()
+            for (i in tail.size - 2 downTo 0) {
+                if (tail[i] == 0xFF.toByte() && tail[i + 1] == 0xD9.toByte()) return true
+            }
+            return false
         }
     }
 

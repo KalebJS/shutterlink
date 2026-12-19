@@ -16,16 +16,25 @@ class TransferValidatorTest {
         val padded = temp.newFile("padded.jpg").apply {
             writeBytes(byteArrayOf(0xFF.toByte(), 0xD8.toByte()) + "image-data".toByteArray() + byteArrayOf(0xFF.toByte(), 0xD9.toByte()) + ByteArray(33) { 0xFF.toByte() })
         }
+        val cameraTrailer = temp.newFile("trailer.jpg").apply {
+            val trailer = ByteArray(413) { index -> (index * 37 + 11).toByte() }.also { it[0] = 0xFF.toByte() }
+            writeBytes(byteArrayOf(0xFF.toByte(), 0xD8.toByte()) + "image-data".toByteArray() + byteArrayOf(0xFF.toByte(), 0xD9.toByte()) + trailer)
+        }
         val clean = temp.newFile("clean.jpg").apply {
             writeBytes(byteArrayOf(0xFF.toByte(), 0xD8.toByte()) + "image-data".toByteArray() + byteArrayOf(0xFF.toByte(), 0xD9.toByte()))
         }
         val truncated = temp.newFile("trunc.jpg").apply {
             writeBytes(byteArrayOf(0xFF.toByte(), 0xD8.toByte()) + "image-data".toByteArray())
         }
+        val eoiTooFarFromEnd = temp.newFile("far.jpg").apply {
+            writeBytes(byteArrayOf(0xFF.toByte(), 0xD8.toByte()) + "image-data".toByteArray() + byteArrayOf(0xFF.toByte(), 0xD9.toByte()) + ByteArray(10_000) { 1 })
+        }
         val notJpeg = temp.newFile("not.jpg").apply { writeBytes("hello world".toByteArray()) }
         assertTrue(TransferValidator.validate(padded, MediaKind.PHOTO))
+        assertTrue(TransferValidator.validate(cameraTrailer, MediaKind.PHOTO))
         assertTrue(TransferValidator.validate(clean, MediaKind.PHOTO))
         assertFalse(TransferValidator.validate(truncated, MediaKind.PHOTO))
+        assertFalse(TransferValidator.validate(eoiTooFarFromEnd, MediaKind.PHOTO))
         assertFalse(TransferValidator.validate(notJpeg, MediaKind.PHOTO))
     }
 
