@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="440" viewBox="0 0 1600 440" role="img" aria-label="Shutterlink — LUMIX GX85 / GX80 Wi-Fi transfer for Android">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0A1010"/>
+      <stop offset="0.55" stop-color="#0E1B19"/>
+      <stop offset="1" stop-color="#17302D"/>
+    </linearGradient>
+    <radialGradient id="glowTeal" cx="0.12" cy="0.95" r="0.62">
+      <stop offset="0" stop-color="#4FD8D2" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#4FD8D2" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowAmber" cx="0.92" cy="0.05" r="0.48">
+      <stop offset="0" stop-color="#F5BD48" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#F5BD48" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#4FD8D2"/>
+      <stop offset="0.55" stop-color="#4FD8D2"/>
+      <stop offset="1" stop-color="#F5BD48"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1B4C46"/>
+      <stop offset="0.55" stop-color="#102B28"/>
+      <stop offset="1" stop-color="#0A1413"/>
+    </linearGradient>
+    <linearGradient id="thumb1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1D6E68"/>
+      <stop offset="1" stop-color="#123B38"/>
+    </linearGradient>
+    <linearGradient id="thumb2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8A6A22"/>
+      <stop offset="1" stop-color="#3B2E11"/>
+    </linearGradient>
+    <linearGradient id="thumb3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2A5878"/>
+      <stop offset="1" stop-color="#142A3A"/>
+    </linearGradient>
+    <linearGradient id="thumb4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4B3C63"/>
+      <stop offset="1" stop-color="#231B30"/>
+    </linearGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#9FE7E2" fill-opacity="0.10"/>
+    </pattern>
+  </defs>
+
+  <rect width="1600" height="440" fill="url(#bg)"/>
+  <rect width="1600" height="440" fill="url(#dots)"/>
+  <rect width="1600" height="440" fill="url(#glowTeal)"/>
+  <rect width="1600" height="440" fill="url(#glowAmber)"/>
+  <rect y="436" width="1600" height="4" fill="url(#accent)"/>
+
+  <!-- Logo mark, 168x168 at x=76,y=136 -->
+  <g transform="translate(76 136) scale(0.65625)">
+    <rect x="16" y="16" width="224" height="224" rx="54" fill="url(#tile)"/>
+    <rect x="25" y="25" width="206" height="206" rx="46" fill="none" stroke="#4FD8D2" stroke-opacity="0.22" stroke-width="2"/>
+    <g fill="none" stroke="#4FD8D2" stroke-width="10" stroke-linecap="round">
+      <path d="M178 64 Q204 70 214 96"/>
+      <path d="M170 84 Q188 88 195 108"/>
+      <circle cx="190" cy="120" r="5" fill="#4FD8D2" stroke="none"/>
+    </g>
+    <path d="M64 100 H82 L90 84 H132 L140 100 H166 Q180 100 180 114 V162 Q180 176 166 176 H64 Q50 176 50 162 V114 Q50 100 64 100 Z"
+          fill="none" stroke="#E8F5F2" stroke-width="11" stroke-linejoin="round"/>
+    <circle cx="115" cy="138" r="29" fill="#0E1E1C" stroke="#4FD8D2" stroke-width="9"/>
+    <path d="M115 121 V150 M104 140 L115 151 L126 140" fill="none" stroke="#F5BD48" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M101 158 H129" stroke="#F5BD48" stroke-width="7" stroke-linecap="round" opacity="0.9"/>
+    <circle cx="199" cy="196" r="13" fill="#0E241F" stroke="#16302D" stroke-width="4"/>
+    <circle cx="199" cy="196" r="8" fill="#7EE2A8"/>
+  </g>
+
+  <!-- Wordmark -->
+  <text x="286" y="198" font-family="Menlo, 'SF Mono', 'Fira Code', monospace" font-size="76" font-weight="700" letter-spacing="-2">
+    <tspan fill="#E8F5F2">Shutter</tspan><tspan fill="#F5BD48">link</tspan>
+  </text>
+
+  <!-- Tagline -->
+  <text x="290" y="246" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="24" fill="#A9C0BC">Panasonic LUMIX photos &amp; video over Wi-Fi.</text>
+  <text x="290" y="278" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="24" fill="#A9C0BC">Built for the GX85 / GX80. Local-first, Immich-ready.</text>
+
+  <!-- Feature chips -->
+  <g font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" font-weight="600">
+    <g transform="translate(290 314)">
+      <rect width="160" height="44" rx="22" fill="#142A27" stroke="#2C4F4B" stroke-width="1.5"/>
+      <circle cx="24" cy="22" r="5" fill="#F5BD48"/>
+      <text x="38" y="28" fill="#D9ECE9">GX85 / GX80</text>
+    </g>
+    <g transform="translate(462 314)">
+      <rect width="156" height="44" rx="22" fill="#142A27" stroke="#2C4F4B" stroke-width="1.5"/>
+      <circle cx="24" cy="22" r="5" fill="#4FD8D2"/>
+      <text x="38" y="28" fill="#D9ECE9">Wi-Fi gallery</text>
+    </g>
+    <g transform="translate(630 314)">
+      <rect width="144" height="44" rx="22" fill="#142A27" stroke="#2C4F4B" stroke-width="1.5"/>
+      <circle cx="24" cy="22" r="5" fill="#7EE2A8"/>
+      <text x="38" y="28" fill="#D9ECE9">Live transfer</text>
+    </g>
+    <g transform="translate(786 314)">
+      <rect width="140" height="44" rx="22" fill="#142A27" stroke="#2C4F4B" stroke-width="1.5"/>
+      <circle cx="24" cy="22" r="5" fill="#4FD8D2"/>
+      <text x="38" y="28" fill="#D9ECE9">Resumable</text>
+    </g>
+    <g transform="translate(938 314)">
+      <rect width="122" height="44" rx="22" fill="#142A27" stroke="#2C4F4B" stroke-width="1.5"/>
+      <circle cx="24" cy="22" r="5" fill="#F5BD48"/>
+      <text x="38" y="28" fill="#D9ECE9">Immich v3</text>
+    </g>
+  </g>
+
+  <!-- Mini app card -->
+  <g transform="translate(1132 72)">
+    <rect width="392" height="296" rx="26" fill="#0F1D1B" stroke="#2C4F4B" stroke-width="1.5"/>
+    <path d="M0 26 Q0 0 26 0 H366 Q392 0 392 26 V52 H0 Z" fill="#0A1413"/>
+    <circle cx="24" cy="26" r="5" fill="#F07178" fill-opacity="0.85"/>
+    <circle cx="42" cy="26" r="5" fill="#F5BD48" fill-opacity="0.85"/>
+    <circle cx="60" cy="26" r="5" fill="#7EE2A8" fill-opacity="0.85"/>
+    <text x="196" y="31" text-anchor="middle" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#9FB8B5">Shutterlink</text>
+
+    <!-- App header -->
+    <text x="22" y="84" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="700" fill="#E8F5F2">Camera roll</text>
+    <text x="22" y="104" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" fill="#9FB8B5">LUMIX GX85 / GX80 · 132 items</text>
+    <circle cx="354" cy="84" r="11" fill="#17302D" stroke="#2C4F4B"/>
+    <path d="M350 84 l3 3 l6 -6" fill="none" stroke="#7EE2A8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Connected banner -->
+    <rect x="18" y="118" width="356" height="48" rx="14" fill="#153D39" stroke="#2A625D" stroke-width="1.2"/>
+    <circle cx="38" cy="142" r="6" fill="#4FD8D2"/>
+    <text x="54" y="139" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#D9F5F1">Connected</text>
+    <text x="54" y="155" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#9FB8B5">127.0.0.1 · ready to browse</text>
+    <rect x="292" y="130" width="70" height="24" rx="8" fill="#4FD8D2"/>
+    <text x="327" y="146" text-anchor="middle" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#062320">Open</text>
+
+    <!-- Thumbnail grid -->
+    <rect x="18" y="180" width="83" height="64" rx="10" fill="url(#thumb1)"/>
+    <rect x="109" y="180" width="83" height="64" rx="10" fill="url(#thumb2)"/>
+    <rect x="200" y="180" width="83" height="64" rx="10" fill="url(#thumb3)"/>
+    <rect x="291" y="180" width="83" height="64" rx="10" fill="url(#thumb4)"/>
+    <path d="M28 232 L52 206 L68 224 L78 214 L90 226" fill="none" stroke="#D9F5F1" stroke-opacity="0.35" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="142" cy="204" r="9" fill="#FFDEA1" fill-opacity="0.45"/>
+    <path d="M114 238 L142 212 L168 234" fill="none" stroke="#FFDEA1" stroke-opacity="0.35" stroke-width="2" stroke-linejoin="round"/>
+
+    <!-- Footer -->
+    <rect x="18" y="256" width="356" height="26" rx="8" fill="#122623"/>
+    <circle cx="34" cy="269" r="4" fill="#F5BD48"/>
+    <text x="46" y="273" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" fill="#A9C0BC">Immich · 3 waiting · uploads on Wi-Fi</text>
+    <text x="356" y="273" text-anchor="end" font-family="Menlo, 'SF Mono', monospace" font-size="10.5" fill="#6F8E8A">v2.0</text>
+  </g>
+</svg>

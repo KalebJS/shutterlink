@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Shutterlink logo">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1B4C46"/>
+      <stop offset="0.55" stop-color="#102B28"/>
+      <stop offset="1" stop-color="#0A1413"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.25" cy="0.2" r="0.8">
+      <stop offset="0" stop-color="#4FD8D2" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#4FD8D2" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="arrow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD67A"/>
+      <stop offset="1" stop-color="#F5BD48"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="224" height="224" rx="54" fill="url(#tile)"/>
+  <rect x="16" y="16" width="224" height="224" rx="54" fill="url(#glow)"/>
+  <rect x="25" y="25" width="206" height="206" rx="46" fill="none" stroke="#4FD8D2" stroke-opacity="0.22" stroke-width="2"/>
+
+  <!-- Wi-Fi arcs: camera uplink -->
+  <g fill="none" stroke="#4FD8D2" stroke-width="10" stroke-linecap="round">
+    <path d="M178 64 Q204 70 214 96"/>
+    <path d="M170 84 Q188 88 195 108"/>
+    <circle cx="190" cy="120" r="5" fill="#4FD8D2" stroke="none"/>
+  </g>
+
+  <!-- Camera body -->
+  <path d="M64 100 H82 L90 84 H132 L140 100 H166 Q180 100 180 114 V162 Q180 176 166 176 H64 Q50 176 50 162 V114 Q50 100 64 100 Z"
+        fill="none" stroke="#E8F5F2" stroke-width="11" stroke-linejoin="round"/>
+
+  <!-- Lens with download arrow -->
+  <circle cx="115" cy="138" r="29" fill="#0E1E1C" stroke="#4FD8D2" stroke-width="9"/>
+  <path d="M115 121 V150 M104 140 L115 151 L126 140" fill="none" stroke="url(#arrow)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M101 158 H129" stroke="url(#arrow)" stroke-width="7" stroke-linecap="round" opacity="0.9"/>
+
+  <!-- Status dot -->
+  <circle cx="199" cy="196" r="13" fill="#0E241F" stroke="#16302D" stroke-width="4"/>
+  <circle cx="199" cy="196" r="8" fill="#7EE2A8"/>
+</svg>
