@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import net.cheeseverse.shutterlink.data.camera.LumixProtocol
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -36,10 +37,18 @@ class RemoteImageLoader(
     // fetches go through one lock (one request in flight at a time).
     private val fetchMutex = Mutex()
 
+    private val dateCache = HashMap<String, Long>()
+
     @Volatile
     private var clientNetwork: Network? = null
     @Volatile
     private var http: OkHttpClient? = null
+
+    private fun cacheDate(url: String, epochMs: Long?) {
+        if (epochMs != null) synchronized(dateCache) { dateCache[url] = epochMs }
+    }
+
+    private fun cachedDate(url: String): Long? = synchronized(dateCache) { dateCache[url] }
 
     private fun httpFor(network: Network?): OkHttpClient {
         val existing = http
@@ -82,6 +91,30 @@ class RemoteImageLoader(
             bitmap.asImageBitmap()
         }
 
+    /**
+     * Reads the camera's X-REC_DATE_TIME header for an item (HEAD request, no body) so the
+     * gallery can group by capture date. The header is also captured for free from
+     * thumbnail/image responses and cached in memory.
+     */
+    suspend fun captureEpochMs(resourceUrl: String, host: String, filePort: Int = 50001): Long? =
+        withContext(Dispatchers.IO) {
+            if (resourceUrl.isBlank() || host.isBlank()) return@withContext null
+            val target = rebuildUrl(resourceUrl, host, filePort) ?: return@withContext null
+            cachedDate(target)?.let { return@withContext it }
+            val epoch = runCatching {
+                fetchMutex.withLock {
+                    cachedDate(target)?.let { return@withLock it }
+                    val request = Request.Builder().url(target).head().header("Accept-Encoding", "identity").build()
+                    httpFor(wifiNetwork()).newCall(request).execute().use { response ->
+                        if (!response.isSuccessful) error("HTTP ${response.code}")
+                        LumixProtocol.parseRecDateTime(response.header("X-REC_DATE_TIME"))
+                    }
+                }
+            }.getOrNull()
+            cacheDate(target, epoch)
+            epoch
+        }
+
     private fun rebuildUrl(resourceUrl: String, host: String, filePort: Int): String? {
         val parsed = resourceUrl.toHttpUrlOrNull() ?: return null
         return parsed.newBuilder().scheme("http").host(host).port(filePort).build().toString()
@@ -91,6 +124,7 @@ class RemoteImageLoader(
         val request = Request.Builder().url(url).header("Accept-Encoding", "identity").get().build()
         httpFor(wifiNetwork()).newCall(request).execute().use { response ->
             if (!response.isSuccessful) error("HTTP ${response.code}")
+            cacheDate(url, LumixProtocol.parseRecDateTime(response.header("X-REC_DATE_TIME")))
             return response.body?.bytes() ?: error("Empty response")
         }
     }

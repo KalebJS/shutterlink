@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -72,6 +73,11 @@ import net.cheeseverse.shutterlink.data.model.MediaKind
 import net.cheeseverse.shutterlink.data.model.cameraDisplayName
 import net.cheeseverse.shutterlink.ui.components.RemoteImage
 import net.cheeseverse.shutterlink.ui.viewmodels.GalleryViewModel
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -245,6 +251,7 @@ fun GalleryScreen(
                         page = page,
                         host = host,
                         loader = loader,
+                        dates = ui.dates,
                         onOpen = { item -> vm.openDetail(item) },
                         modifier = Modifier.weight(1f),
                     )
@@ -373,14 +380,45 @@ private fun ImportSection(
     }
 }
 
+private data class DateSection(
+    val key: String,
+    val label: String,
+    val items: List<LumixItem>,
+)
+
+private fun buildDateSections(items: List<LumixItem>, dates: Map<String, Long?>): List<DateSection> {
+    val zone = ZoneId.systemDefault()
+    val today = LocalDate.now(zone)
+    val formatter = DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.getDefault())
+    // Newest first; items still waiting for a date keep their camera order at the end.
+    val sorted = items.sortedWith(
+        compareBy<LumixItem> { dates[it.id] == null }
+            .thenByDescending { dates[it.id] ?: 0L }
+    )
+    val sections = sorted.groupBy { item ->
+        dates[item.id]?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
+    }
+    return sections.map { (date, group) ->
+        val label = when {
+            date == null -> "Date unavailable"
+            date == today -> "Today · ${date.format(formatter)}"
+            date == today.minusDays(1) -> "Yesterday · ${date.format(formatter)}"
+            else -> date.format(formatter)
+        }
+        DateSection(key = date?.toString() ?: "unknown", label = label, items = group)
+    }
+}
+
 @Composable
 private fun PhotoGrid(
     page: GalleryPage,
     host: String,
     loader: net.cheeseverse.shutterlink.data.media.RemoteImageLoader,
+    dates: Map<String, Long?>,
     onOpen: (LumixItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val sections = remember(page.items, dates) { buildDateSections(page.items, dates) }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 114.dp),
         modifier = modifier.fillMaxWidth(),
@@ -388,55 +426,69 @@ private fun PhotoGrid(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        itemsIndexed(
-            items = page.items,
-            key = { index, item -> item.id.ifBlank { "${item.title}-$index" } },
-        ) { _, item ->
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1f)
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable { onOpen(item) },
-                ) {
-                    RemoteImage(
-                        url = item.thumbUrl ?: item.previewUrl,
-                        host = host,
-                        loader = loader,
-                        maxPx = 384,
-                        contentDescription = item.title,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    val badge = when (item.kind) {
-                        MediaKind.VIDEO -> "VIDEO"
-                        MediaKind.RAW -> "RAW"
-                        MediaKind.PHOTO -> null
-                    }
-                    if (badge != null) {
-                        Surface(
-                            color = Color.Black.copy(alpha = 0.68f),
-                            shape = CircleShape,
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(6.dp),
-                        ) {
-                            Text(
-                                badge,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                            )
+        sections.forEach { section ->
+            item(
+                key = "header-${section.key}",
+                span = { GridItemSpan(maxLineSpan) },
+            ) {
+                Text(
+                    text = section.label,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                )
+            }
+            itemsIndexed(
+                items = section.items,
+                key = { index, item -> "${section.key}-${item.id.ifBlank { item.title }}-$index" },
+            ) { _, item ->
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable { onOpen(item) },
+                    ) {
+                        RemoteImage(
+                            url = item.thumbUrl ?: item.previewUrl,
+                            host = host,
+                            loader = loader,
+                            maxPx = 384,
+                            contentDescription = item.title,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        val badge = when (item.kind) {
+                            MediaKind.VIDEO -> "VIDEO"
+                            MediaKind.RAW -> "RAW"
+                            MediaKind.PHOTO -> null
+                        }
+                        if (badge != null) {
+                            Surface(
+                                color = Color.Black.copy(alpha = 0.68f),
+                                shape = CircleShape,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(6.dp),
+                            ) {
+                                Text(
+                                    badge,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                )
+                            }
                         }
                     }
+                    Text(
+                        text = item.title.ifBlank { "Untitled" },
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                Text(
-                    text = item.title.ifBlank { "Untitled" },
-                    style = MaterialTheme.typography.labelMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }

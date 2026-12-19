@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,6 +30,7 @@ data class GalleryUiState(
     val downloadProgress: Float? = null,
     val message: String? = null,
     val openUri: String? = null,
+    val dates: Map<String, Long?> = emptyMap(),
 )
 
 class GalleryViewModel(
@@ -44,6 +46,7 @@ class GalleryViewModel(
     val counts = container.mediaRepository.counts
 
     private var loadJob: Job? = null
+    private var datesJob: Job? = null
     private var wasConnected = false
 
     init {
@@ -52,11 +55,12 @@ class GalleryViewModel(
                 val connected = state is CameraConnectionState.Connected
                 if (connected && !wasConnected) {
                     loadJob?.cancel()
-                    _ui.update { it.copy(page = null, detailItem = null, error = null, loading = false) }
+                    _ui.update { it.copy(page = null, detailItem = null, error = null, loading = false, dates = emptyMap()) }
                     loadPageInternal(0, refreshFirst = false)
                 } else if (!connected) {
                     loadJob?.cancel()
-                    _ui.update { it.copy(page = null, loading = false, detailItem = null, error = null) }
+                    datesJob?.cancel()
+                    _ui.update { it.copy(page = null, loading = false, detailItem = null, error = null, dates = emptyMap()) }
                 }
                 wasConnected = connected
             }
@@ -74,8 +78,10 @@ class GalleryViewModel(
             try {
                 if (refreshFirst) container.cameraRepository.refreshTotal()
                 val page = container.cameraRepository.browsePage(pageIndex, LumixProtocol.PAGE_SIZE)
-                if (cameraState.value is CameraConnectionState.Connected) {
-                    _ui.update { it.copy(page = page, loading = false, error = null) }
+                val connected = cameraState.value as? CameraConnectionState.Connected
+                if (connected != null) {
+                    _ui.update { it.copy(page = page, loading = false, error = null, dates = emptyMap()) }
+                    loadDates(page, connected.host)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -87,6 +93,24 @@ class GalleryViewModel(
                         error = message,
                         message = if (it.page != null) "Could not load that page: $message" else null,
                     )
+                }
+            }
+        }
+    }
+
+    private fun loadDates(page: GalleryPage, host: String) {
+        datesJob?.cancel()
+        datesJob = viewModelScope.launch {
+            for (item in page.items) {
+                if (!isActive) break
+                val resource = item.thumbUrl ?: item.previewUrl ?: item.primaryOriginal?.url ?: continue
+                val epoch = container.remoteImages.captureEpochMs(resource, host) ?: continue
+                _ui.update { current ->
+                    if (current.page?.pageIndex == page.pageIndex) {
+                        current.copy(dates = current.dates + (item.id to epoch))
+                    } else {
+                        current
+                    }
                 }
             }
         }

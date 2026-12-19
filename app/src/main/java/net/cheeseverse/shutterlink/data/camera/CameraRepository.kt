@@ -239,7 +239,9 @@ class CameraRepository(
                 }
             }
             GalleryPage(
-                items = result.items,
+                // The camera catalog is oldest-to-newest; reverse the page so the newest
+                // items appear first within each page (and import scans newest-first).
+                items = result.items.asReversed(),
                 pageIndex = pageIndex,
                 totalItems = result.totalMatches,
                 totalPages = LumixProtocol.totalPages(total, pageSize).coerceAtLeast(1),
