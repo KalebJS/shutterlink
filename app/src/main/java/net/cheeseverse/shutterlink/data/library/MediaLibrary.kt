@@ -208,6 +208,11 @@ data class LibraryCounts(
     val total: Int = 0,
 )
 
+data class MarkProcessedResult(
+    val marked: Int,
+    val alreadyProcessed: Int,
+)
+
 class MediaRepository(private val dao: MediaDao) {
     private val _library = MutableStateFlow<List<MediaAsset>>(emptyList())
     val library: StateFlow<List<MediaAsset>> = _library.asStateFlow()
@@ -225,6 +230,43 @@ class MediaRepository(private val dao: MediaDao) {
         val saved = dao.upsert(asset)
         refresh()
         return saved
+    }
+
+    /**
+     * Marks camera items as already present in Immich without downloading them. Existing
+     * upload rows are converted to DUPLICATE and their private staged copy is dropped.
+     */
+    fun markProcessed(assets: List<MediaAsset>): MarkProcessedResult {
+        if (assets.isEmpty()) return MarkProcessedResult(0, 0)
+        var marked = 0
+        var already = 0
+        synchronized(lock) {
+            for (asset in assets) {
+                val existing = dao.findBySourceKey(asset.sourceKey)
+                if (existing?.isInImmich == true) {
+                    already++
+                    continue
+                }
+                dao.upsert(
+                    asset.copy(
+                        id = existing?.id ?: 0,
+                        captureEpochMs = existing?.captureEpochMs,
+                        sizeBytes = asset.sizeBytes ?: existing?.sizeBytes,
+                        localUri = existing?.localUri,
+                        stagedPath = null,
+                        origin = existing?.origin ?: MediaOrigin.IMMICH_IMPORT,
+                        immichState = ImmichState.DUPLICATE,
+                        immichAssetId = existing?.immichAssetId,
+                        error = null,
+                        attempts = existing?.attempts ?: 0,
+                        createdAt = existing?.createdAt ?: System.currentTimeMillis(),
+                    )
+                )
+                marked++
+            }
+        }
+        refresh()
+        return MarkProcessedResult(marked = marked, alreadyProcessed = already)
     }
 
     fun updateStagedPath(id: Long, path: String?) {

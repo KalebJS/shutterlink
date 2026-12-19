@@ -27,7 +27,13 @@ class CameraImportService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_CANCEL) {
+            val wasActive = container.importController.isActive
             container.importController.cancel()
+            if (!wasActive) {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                NotificationHelper.cancelImportNotification(this)
+                stopSelf()
+            }
             return START_NOT_STICKY
         }
         ServiceCompat.startForeground(
@@ -36,8 +42,14 @@ class CameraImportService : Service() {
             NotificationHelper.importNotification(this, ImportState.Scanning),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
         )
-        if (!container.importController.start()) {
+        val started = if (intent?.action == ACTION_MARK_ALL) {
+            container.importController.startMarkAllProcessed()
+        } else {
+            container.importController.start()
+        }
+        if (!started) {
             stopForeground(STOP_FOREGROUND_REMOVE)
+            NotificationHelper.cancelImportNotification(this)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -47,14 +59,23 @@ class CameraImportService : Service() {
                 when (state) {
                     ImportState.Idle -> {
                         stopForeground(STOP_FOREGROUND_REMOVE)
+                        NotificationHelper.cancelImportNotification(this@CameraImportService)
                         stopSelf()
                     }
-                    ImportState.Scanning, is ImportState.Running -> {
-                        NotificationHelper.notifyIfAllowed(this@CameraImportService, NotificationHelper.ID_IMPORT, NotificationHelper.importNotification(this@CameraImportService, state))
+                    ImportState.Scanning, is ImportState.Running, is ImportState.Marking -> {
+                        NotificationHelper.notifyIfAllowed(
+                            this@CameraImportService,
+                            NotificationHelper.ID_IMPORT,
+                            NotificationHelper.importNotification(this@CameraImportService, state),
+                        )
                     }
                     is ImportState.Completed, is ImportState.Error -> {
-                        NotificationHelper.notifyIfAllowed(this@CameraImportService, NotificationHelper.ID_IMPORT, NotificationHelper.importNotification(this@CameraImportService, state))
-                        stopForeground(STOP_FOREGROUND_DETACH)
+                        stopForeground(STOP_FOREGROUND_REMOVE)
+                        NotificationHelper.notifyIfAllowed(
+                            this@CameraImportService,
+                            NotificationHelper.ID_IMPORT,
+                            NotificationHelper.importNotification(this@CameraImportService, state),
+                        )
                         stopSelf()
                     }
                 }
@@ -72,5 +93,6 @@ class CameraImportService : Service() {
 
     companion object {
         const val ACTION_CANCEL = "net.cheeseverse.shutterlink.action.CANCEL_IMPORT"
+        const val ACTION_MARK_ALL = "net.cheeseverse.shutterlink.action.MARK_ALL_PROCESSED"
     }
 }

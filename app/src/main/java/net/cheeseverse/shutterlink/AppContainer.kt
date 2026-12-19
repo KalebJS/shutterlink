@@ -52,6 +52,7 @@ class AppContainer(context: Context) {
         settings = settings,
         mediaRepository = mediaRepository,
         transferManager = transferManager,
+        staging = staging,
     )
     val liveTransfer = LiveTransferController(
         context = appContext,
@@ -61,12 +62,16 @@ class AppContainer(context: Context) {
         staging = staging,
     )
 
-    private val networkObserver: AutoCloseable?
+    private var networkObserver: AutoCloseable? = null
 
     init {
         // Recover rows interrupted by a process kill so they stay in the retryable queue.
         mediaRepository.requeueUploading()
         mediaRepository.refresh()
+    }
+
+    /** Starts background observers once the Application has published this container. */
+    fun start() {
         networkObserver = networkMonitor.observeInternetReady { maybeDrainImmichQueue() }
         maybeDrainImmichQueue()
     }

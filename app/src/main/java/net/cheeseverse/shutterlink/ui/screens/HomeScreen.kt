@@ -496,6 +496,27 @@ private fun UploadsAndImportCard(
                     }
                     TextButton(onClick = onCancelImport) { Text("Stop import") }
                 }
+                is ImportState.Marking -> {
+                    Text(
+                        "Marking camera items as already in Immich",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        "${importState.marked} marked · ${importState.scanned}/${importState.totalScanned} scanned",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (importState.totalScanned > 0) {
+                        LinearProgressIndicator(
+                            progress = { (importState.scanned.toFloat() / importState.totalScanned.toFloat()).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    } else {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+                    TextButton(onClick = onCancelImport) { Text("Stop marking") }
+                }
                 is ImportState.Completed -> {
                     Text(importState.message, style = MaterialTheme.typography.bodyMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

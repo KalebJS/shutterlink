@@ -105,7 +105,8 @@ Open **Settings → Immich**:
 
 Then connect to the GX85, open **Gallery**, and tap **Import new**:
 
-- Shutterlink scans the card metadata and skips anything already uploaded/duplicate.
+- Shutterlink scans the card metadata newest-first and skips anything already uploaded/duplicate. Later imports stop at the previous complete-scan boundary instead of walking the whole card again.
+- If the card’s current photos are already in Immich, tap **Mark all currently on camera as already in Immich** in Gallery to record them without downloading. Staged copies for those items are removed.
 - Unseen originals download (newest first) into private staging with Range resume and signature checks. Nothing is uploaded while on the camera hotspot.
 - When the phone joins Wi-Fi with validated internet, WorkManager uploads the queue to the Immich timeline. Duplicates reported by Immich still count as success and staged originals are removed.
 - If Wi-Fi uploads are disabled in Settings, a validated internet connection of any type is accepted.

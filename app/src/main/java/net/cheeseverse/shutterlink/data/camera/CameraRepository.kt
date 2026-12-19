@@ -215,7 +215,7 @@ class CameraRepository(
 
     suspend fun refreshTotal(): Int = kotlinx.coroutines.withContext(Dispatchers.IO) {
         val c = client ?: throw CameraConnectionException("Connect to the camera first.")
-        val result = c.browse(0, 1)
+        val result = c.browse(0, 1, isCancelled = { !isActive })
         lastKnownTotal = result.totalMatches
         (_state.value as? CameraConnectionState.Connected)?.let { connected ->
             _state.value = connected.copy(totalItems = result.totalMatches)
@@ -231,7 +231,7 @@ class CameraRepository(
             val c = client ?: throw CameraConnectionException("Connect to the camera first.")
             val window = LumixProtocol.pageWindow(total, pageIndex, pageSize)
                 ?: return@withContext GalleryPage(emptyList(), pageIndex, total, LumixProtocol.totalPages(total, pageSize), 0)
-            val result = c.browseRange(window.start, window.count)
+            val result = c.browseRange(window.start, window.count, isCancelled = { !isActive })
             if (result.totalMatches != total) {
                 lastKnownTotal = result.totalMatches
                 (_state.value as? CameraConnectionState.Connected)?.let { current ->

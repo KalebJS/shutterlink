@@ -205,6 +205,13 @@ sealed interface ImportState {
         val currentName: String,
     ) : ImportState
 
+    data class Marking(
+        val scanned: Int,
+        val totalScanned: Int,
+        val marked: Int,
+        val currentName: String,
+    ) : ImportState
+
     data class Completed(
         val imported: Int,
         val queued: Int,

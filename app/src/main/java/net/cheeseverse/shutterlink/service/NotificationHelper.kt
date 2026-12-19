@@ -44,6 +44,10 @@ object NotificationHelper {
         runCatching { NotificationManagerCompat.from(context).notify(id, notification) }
     }
 
+    fun cancelImportNotification(context: Context) {
+        runCatching { NotificationManagerCompat.from(context).cancel(ID_IMPORT) }
+    }
+
     fun liveNotification(context: Context, state: LiveTransferState): Notification {
         val text = when (state) {
             LiveTransferState.Idle -> "Stopped"
@@ -94,30 +98,49 @@ object NotificationHelper {
             Intent(context, CameraImportService::class.java).setAction(CameraImportService.ACTION_CANCEL),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val active = state !is ImportState.Completed && state !is ImportState.Error
+        val title = if (state is ImportState.Marking) "Marking camera items as already in Immich" else "Importing new photos to Immich"
         val builder = NotificationCompat.Builder(context, CHANNEL_IMPORT)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Importing new photos to Immich")
+            .setContentTitle(title)
             .setContentIntent(open)
             .setOnlyAlertOnce(true)
-            .setOngoing(true)
-            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
-        var indeterminate = true
+            .setOngoing(active)
+            .setCategory(if (active) NotificationCompat.CATEGORY_PROGRESS else NotificationCompat.CATEGORY_STATUS)
+        var indeterminate = false
         when (state) {
-            ImportState.Idle -> builder.setContentText("Starting…")
-            ImportState.Scanning -> builder.setContentText("Scanning the camera…")
+            ImportState.Idle -> {
+                builder.setContentText("Starting…")
+                indeterminate = true
+            }
+            ImportState.Scanning -> {
+                builder.setContentText("Scanning the camera…")
+                indeterminate = true
+            }
             is ImportState.Running -> {
                 builder.setContentText("${state.currentName} · ${state.imported + state.queued} queued, ${state.skipped} already in Immich")
                 if (state.totalScanned > 0) {
                     builder.setProgress(state.totalScanned, state.scanned.coerceAtMost(state.totalScanned), false)
-                    indeterminate = false
+                } else {
+                    indeterminate = true
+                }
+            }
+            is ImportState.Marking -> {
+                builder.setContentText("${state.marked} marked · ${state.scanned}/${state.totalScanned} scanned")
+                if (state.totalScanned > 0) {
+                    builder.setProgress(state.totalScanned, state.scanned.coerceAtMost(state.totalScanned), false)
+                } else {
+                    indeterminate = true
                 }
             }
             is ImportState.Completed -> builder.setContentText(state.message).setStyle(NotificationCompat.BigTextStyle().bigText(state.message))
             is ImportState.Error -> builder.setContentText(state.message).setStyle(NotificationCompat.BigTextStyle().bigText(state.message))
         }
-        if (indeterminate) builder.setProgress(0, 0, true)
-        if (state !is ImportState.Completed && state !is ImportState.Error) {
+        if (active) {
+            if (indeterminate) builder.setProgress(0, 0, true)
             builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop", cancel)
+        } else {
+            builder.setProgress(0, 0, false)
         }
         return builder.build()
     }

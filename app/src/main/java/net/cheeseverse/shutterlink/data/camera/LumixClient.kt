@@ -1,18 +1,22 @@
 package net.cheeseverse.shutterlink.data.camera
 
 import android.net.Network
+import kotlinx.coroutines.CancellationException
 import net.cheeseverse.shutterlink.data.model.BrowseResult
 import net.cheeseverse.shutterlink.data.model.CamReply
 import net.cheeseverse.shutterlink.data.model.CameraEndpoint
 import net.cheeseverse.shutterlink.data.model.DownloadResult
+import okhttp3.Call
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 class CameraHttpException(val code: Int, message: String) : IOException(message)
@@ -56,6 +60,23 @@ class LumixClient(
         .apply { if (network != null) socketFactory(network.socketFactory) }
         .build()
 
+    private val activeCalls: MutableSet<Call> = ConcurrentHashMap.newKeySet()
+
+    private fun <T> execute(client: OkHttpClient, request: Request, block: (Response) -> T): T {
+        val call = client.newCall(request)
+        activeCalls.add(call)
+        try {
+            return call.execute().use(block)
+        } finally {
+            activeCalls.remove(call)
+        }
+    }
+
+    /** Aborts the currently executing camera request so a cancelled import stops promptly. */
+    fun cancelActiveRequests() {
+        activeCalls.toList().forEach { it.cancel() }
+    }
+
     private fun camUrl(mode: String, type: String? = null, value: String? = null, value2: String? = null): String {
         val base = (httpBase + "/cam.cgi").toHttpUrlOrNull() ?: throw IOException("Invalid camera address")
         val builder = base.newBuilder().addQueryParameter("mode", mode)
@@ -67,9 +88,9 @@ class LumixClient(
 
     private fun camText(url: String): String {
         val request = Request.Builder().url(url).get().build()
-        controlHttp.newCall(request).execute().use { response ->
+        return execute(controlHttp, request) { response ->
             if (!response.isSuccessful) throw CameraHttpException(response.code, "Camera HTTP ${response.code}")
-            return response.body?.string().orEmpty()
+            response.body?.string().orEmpty()
         }
     }
 
@@ -126,19 +147,28 @@ class LumixClient(
         }
     }
 
-    fun browse(start: Int, count: Int, objectId: String = "0"): BrowseResult {
+    fun browse(
+        start: Int,
+        count: Int,
+        objectId: String = "0",
+        isCancelled: () -> Boolean = { false },
+    ): BrowseResult {
         synchronized(controlLock) {
             var last: IOException? = null
             for (attempt in 0..1) {
+                if (isCancelled()) throw CancellationException("Camera request stopped.")
                 try {
                     return browseOnce(objectId, start, count)
                 } catch (e: CameraHttpException) {
+                    if (isCancelled()) throw CancellationException("Camera request stopped.")
                     last = e
                     if (e.code in 400..499 && e.code != 404) throw e
                 } catch (e: IOException) {
+                    if (isCancelled()) throw CancellationException("Camera request stopped.")
                     last = e
                 }
                 if (attempt == 0) {
+                    if (isCancelled()) throw CancellationException("Camera request stopped.")
                     runCatching { discoverControlUrl() }
                 }
             }
@@ -151,7 +181,12 @@ class LumixClient(
      * GX85 limit: 50 items). Stops on an empty response, a repeated item, or once the card
      * total is reached.
      */
-    fun browseRange(start: Int, count: Int, objectId: String = "0"): BrowseResult {
+    fun browseRange(
+        start: Int,
+        count: Int,
+        objectId: String = "0",
+        isCancelled: () -> Boolean = { false },
+    ): BrowseResult {
         val items = ArrayList<net.cheeseverse.shutterlink.data.model.LumixItem>()
         val seenIds = HashSet<String>()
         var offset = maxOf(0, start)
@@ -159,8 +194,9 @@ class LumixClient(
         var total = 0
         var guard = 0
         while (remaining > 0 && guard < 12) {
+            if (isCancelled()) throw CancellationException("Camera request stopped.")
             guard++
-            val part = browse(offset, remaining, objectId)
+            val part = browse(offset, remaining, objectId, isCancelled)
             total = part.totalMatches
             if (part.items.isEmpty()) break
             var added = 0
@@ -185,10 +221,10 @@ class LumixClient(
             .post(body)
             .header("SOAPACTION", "\"${LumixProtocol.BROWSE_ACTION}\"")
             .build()
-        controlHttp.newCall(request).execute().use { response ->
+        return execute(controlHttp, request) { response ->
             if (!response.isSuccessful) throw CameraHttpException(response.code, "Camera HTTP ${response.code}")
             val text = response.body?.string().orEmpty()
-            return LumixProtocol.parseBrowseResponse(text)
+            LumixProtocol.parseBrowseResponse(text)
         }
     }
 
@@ -203,6 +239,7 @@ class LumixClient(
         expectedSize: Long? = null,
         onProgress: (Long, Long?) -> Unit = { _, _ -> },
         attempts: Int = 3,
+        isCancelled: () -> Boolean = { false },
     ): DownloadResult {
         val resource = resourceUrl.toHttpUrlOrNull() ?: throw IOException("Invalid camera media URL")
         val url = resource.newBuilder()
@@ -213,11 +250,12 @@ class LumixClient(
             .toString()
         var lastError: IOException? = null
         for (attempt in 1..attempts) {
+            if (isCancelled()) throw CancellationException("Download stopped.")
             val offset = if (partFile.isFile) partFile.length() else 0L
             val reqBuilder = Request.Builder().url(url).header("Accept-Encoding", "identity")
             if (offset > 0) reqBuilder.header("Range", "bytes=$offset-")
             try {
-                mediaHttp.newCall(reqBuilder.build()).execute().use { response ->
+                return execute(mediaHttp, reqBuilder.build()) { response ->
                     val code = response.code
                     val headers = mutableMapOf<String, String>()
                     for (name in listOf("x-rec_date_time", "x-file_size", "content-length", "content-range", "content-type")) {
@@ -264,6 +302,7 @@ class LumixClient(
                         FileOutputStream(partFile, append).use { out ->
                             val buffer = ByteArray(64 * 1024)
                             while (true) {
+                                if (isCancelled()) throw CancellationException("Download stopped.")
                                 val n = input.read(buffer)
                                 if (n < 0) break
                                 out.write(buffer, 0, n)
@@ -275,21 +314,26 @@ class LumixClient(
                     }
                     if (partFile.length() == 0L) throw IOException("Camera returned an empty file")
                     if (total != null && partFile.length() != total) throw IOException("Short read ${partFile.length()}/$total")
-                    return DownloadResult(bytes = partFile.length(), totalBytes = total, headers = headers, attempts = attempt)
+                    DownloadResult(bytes = partFile.length(), totalBytes = total, headers = headers, attempts = attempt)
                 }
             } catch (e: CameraHttpException) {
+                if (isCancelled()) throw CancellationException("Download stopped.")
                 lastError = e
                 // Redirects, auth and most client errors are not worth retrying.
                 if (e.code in 300..499 && e.code != 408 && e.code != 429) throw e
             } catch (e: IOException) {
+                if (isCancelled()) throw CancellationException("Download stopped.")
                 lastError = e
             }
+            if (isCancelled()) throw CancellationException("Download stopped.")
             if (attempt < attempts) Thread.sleep(minOf(500L * attempt, 2000L))
         }
+        if (isCancelled()) throw CancellationException("Download stopped.")
         throw lastError ?: IOException("Download failed")
     }
 
     override fun close() {
+        cancelActiveRequests()
         controlHttp.dispatcher.cancelAll()
         mediaHttp.dispatcher.cancelAll()
         controlHttp.connectionPool.evictAll()

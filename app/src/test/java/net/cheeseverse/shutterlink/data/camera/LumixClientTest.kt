@@ -1,5 +1,6 @@
 package net.cheeseverse.shutterlink.data.camera
 
+import kotlinx.coroutines.CancellationException
 import net.cheeseverse.shutterlink.data.model.CameraEndpoint
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -17,6 +18,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.IOException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 class LumixClientTest {
     @get:Rule
@@ -266,6 +269,79 @@ class LumixClientTest {
         val result = client.browseRange(start = 0, count = 21)
         assertEquals(5, result.items.size)
         assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun browseStopsWhenCancelled() {
+        try {
+            client.browse(0, 1, isCancelled = { true })
+            fail("Expected cancelled browse to stop")
+        } catch (_: CancellationException) {
+            // expected
+        }
+        assertEquals(0, server.requestCount)
+        try {
+            client.browseRange(0, 5, isCancelled = { true })
+            fail("Expected cancelled browse range to stop")
+        } catch (_: CancellationException) {
+            // expected
+        }
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun downloadStopsWhenCancelledBeforeStarting() {
+        val part = temp.newFile("cancelled.part")
+        try {
+            client.download(
+                resourceUrl = "http://192.0.2.1:50001/DO7.JPG",
+                partFile = part,
+                attempts = 2,
+                isCancelled = { true },
+            )
+            fail("Expected cancelled download to stop")
+        } catch (_: CancellationException) {
+            // expected
+        }
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun cancelActiveRequestsAbortsInFlightDownload() {
+        val body = ByteArray(200_000) { (it % 251).toByte() }
+        val cancelled = AtomicBoolean(false)
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                return MockResponse()
+                    .setHeader("Content-Length", body.size.toString())
+                    .setBody(Buffer().write(body))
+                    .throttleBody(1024, 50, TimeUnit.MILLISECONDS)
+            }
+        }
+        val part = temp.newFile("cancel-active.part")
+        val canceller = Thread {
+            val deadline = System.currentTimeMillis() + 5000
+            while (server.requestCount == 0 && System.currentTimeMillis() < deadline) {
+                Thread.sleep(10)
+            }
+            cancelled.set(true)
+            client.cancelActiveRequests()
+        }
+        canceller.start()
+        try {
+            client.download(
+                resourceUrl = "http://192.0.2.1:50001/DO8.JPG",
+                partFile = part,
+                expectedSize = body.size.toLong(),
+                attempts = 3,
+                isCancelled = { cancelled.get() },
+            )
+            fail("Expected cancelled download to abort")
+        } catch (_: CancellationException) {
+            // expected
+        } finally {
+            canceller.join(1000)
+        }
     }
 
     @Test

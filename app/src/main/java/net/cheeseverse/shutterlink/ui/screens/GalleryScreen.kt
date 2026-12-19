@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -50,8 +51,10 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -99,6 +102,7 @@ fun GalleryScreen(
     val host = connected?.host.orEmpty()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    var showMarkAllConfirm by remember { mutableStateOf(false) }
 
     LaunchedEffect(ui.message) {
         val message = ui.message ?: return@LaunchedEffect
@@ -163,6 +167,7 @@ fun GalleryScreen(
                 counts = counts,
                 canImport = connected != null,
                 onStart = { vm.startImport() },
+                onMarkAll = { showMarkAllConfirm = true },
                 onCancel = { vm.cancelImport() },
                 onClear = { vm.clearImportResult() },
                 onOpenSettings = onOpenSettings,
@@ -285,6 +290,29 @@ fun GalleryScreen(
             )
         }
     }
+
+    if (showMarkAllConfirm) {
+        AlertDialog(
+            onDismissRequest = { showMarkAllConfirm = false },
+            title = { Text("Mark everything as already in Immich?") },
+            text = {
+                Text(
+                    "Every photo and video currently on the camera will be marked as already processed and skipped by future imports. Nothing is uploaded or deleted on the camera, and any staged import copies on this phone are removed."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showMarkAllConfirm = false
+                        vm.markAllProcessed()
+                    },
+                ) { Text("Mark all") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showMarkAllConfirm = false }) { Text("Cancel") }
+            },
+        )
+    }
 }
 
 @Composable
@@ -294,11 +322,12 @@ private fun ImportSection(
     counts: LibraryCounts,
     canImport: Boolean,
     onStart: () -> Unit,
+    onMarkAll: () -> Unit,
     onCancel: () -> Unit,
     onClear: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
-    val active = importState is ImportState.Scanning || importState is ImportState.Running
+    val active = importState is ImportState.Scanning || importState is ImportState.Running || importState is ImportState.Marking
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -346,6 +375,27 @@ private fun ImportSection(
                     }
                     TextButton(onClick = onCancel) { Text("Stop import") }
                 }
+                importState is ImportState.Marking -> {
+                    Text(
+                        "Marking camera items as already in Immich",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        "${importState.marked} marked · ${importState.scanned}/${importState.totalScanned} scanned",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (importState.totalScanned > 0) {
+                        LinearProgressIndicator(
+                            progress = { (importState.scanned.toFloat() / importState.totalScanned.toFloat()).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    } else {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+                    TextButton(onClick = onCancel) { Text("Stop marking") }
+                }
                 importState is ImportState.Completed -> {
                     Text(importState.message, style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = onClear) { Text("Dismiss") }
@@ -355,24 +405,29 @@ private fun ImportSection(
                     TextButton(onClick = onClear) { Text("Dismiss") }
                 }
                 else -> {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Import new photos to Immich", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                "Newest first. Downloads to private staging on camera Wi-Fi, then uploads to your Immich timeline on Wi-Fi with internet.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            val pending = counts.waiting
-                            if (pending > 0) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Import new photos to Immich", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                                 Text(
-                                    "$pending waiting to upload",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    "Newest first. Downloads to private staging on camera Wi-Fi, then uploads to your Immich timeline on Wi-Fi with internet.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                                val pending = counts.waiting
+                                if (pending > 0) {
+                                    Text(
+                                        "$pending waiting to upload",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
                             }
+                            FilledTonalButton(onClick = onStart, enabled = canImport && !active) { Text("Import new") }
                         }
-                        FilledTonalButton(onClick = onStart, enabled = canImport && !active) { Text("Import new") }
+                        TextButton(onClick = onMarkAll, enabled = canImport && !active) {
+                            Text("Mark all currently on camera as already in Immich")
+                        }
                     }
                 }
             }

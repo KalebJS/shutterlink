@@ -123,6 +123,14 @@ class SettingsRepository(context: Context, private val secretStore: SecretStore)
         refresh()
     }
 
+    /** Newest item covered by a complete camera scan, keyed per camera. */
+    fun importWatermark(cameraKey: String): String? =
+        prefs.getString(KEY_IMPORT_WATERMARK_PREFIX + cameraKey, null)
+
+    fun setImportWatermark(cameraKey: String, sourceKey: String) {
+        prefs.edit().putString(KEY_IMPORT_WATERMARK_PREFIX + cameraKey, sourceKey).apply()
+    }
+
     fun refresh() {
         _settings.value = read()
     }
@@ -146,5 +154,6 @@ class SettingsRepository(context: Context, private val secretStore: SecretStore)
         const val KEY_KEEP_COPIES = "keep_import_copies"
         const val KEY_UPLOAD_WIFI_ONLY = "upload_wifi_only"
         const val KEY_LAST_CAMERA_HOST = "last_camera_host"
+        const val KEY_IMPORT_WATERMARK_PREFIX = "import_watermark_"
     }
 }

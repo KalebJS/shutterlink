@@ -3,6 +3,7 @@ package net.cheeseverse.shutterlink.data.transfer
 import android.content.Context
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import net.cheeseverse.shutterlink.data.camera.CameraConnectionException
 import net.cheeseverse.shutterlink.data.camera.CameraRepository
@@ -64,6 +65,7 @@ class MediaTransferManager(
             partFile = part,
             expectedSize = original.size,
             onProgress = { done, total -> onProgress(if (total != null && total > 0) done.toFloat() / total.toFloat() else null) },
+            isCancelled = { !isActive },
         )
         if (!TransferValidator.validate(part, kind)) {
             part.delete()
@@ -161,6 +163,7 @@ class MediaTransferManager(
                 partFile = part,
                 expectedSize = original.size,
                 onProgress = { done, total -> onProgress(if (total != null && total > 0) done.toFloat() / total.toFloat() else null) },
+                isCancelled = { !isActive },
             )
             if (!TransferValidator.validate(part, kind)) {
                 part.delete()

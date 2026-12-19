@@ -183,6 +183,17 @@ class GalleryViewModel(
         ContextCompat.startForegroundService(getApplication(), Intent(getApplication(), CameraImportService::class.java))
     }
 
+    fun markAllProcessed() {
+        if (!container.cameraRepository.isConnected) {
+            _ui.update { it.copy(message = "Connect to the camera first.") }
+            return
+        }
+        if (container.importController.isActive) return
+        val intent = Intent(getApplication(), CameraImportService::class.java)
+            .setAction(CameraImportService.ACTION_MARK_ALL)
+        ContextCompat.startForegroundService(getApplication(), intent)
+    }
+
     fun cancelImport() = container.importController.cancel()
     fun clearImportResult() = container.importController.clearResult()
     fun disconnect() = container.cameraRepository.disconnect()
