@@ -207,8 +207,25 @@ class ImmichClientTest {
         assertTrue(ImmichClient.isPrivateHttpHost("127.0.0.1"))
         assertTrue(ImmichClient.isPrivateHttpHost("localhost"))
         assertTrue(ImmichClient.isPrivateHttpHost("immich.local"))
+        assertTrue(ImmichClient.isPrivateHttpHost("alderaan.meteor-rockhopper.ts.net"))
+        assertTrue(ImmichClient.isPrivateHttpHost("100.107.162.2"))
         assertFalse(ImmichClient.isPrivateHttpHost("8.8.8.8"))
         assertFalse(ImmichClient.isPrivateHttpHost("photos.example.com"))
         assertFalse(ImmichClient.isPrivateHttpHost("172.32.0.1"))
+        assertFalse(ImmichClient.isPrivateHttpHost("100.63.255.255"))
+        assertFalse(ImmichClient.isPrivateHttpHost("100.128.0.1"))
+    }
+
+    @Test
+    fun normalizeBaseUrlAllowsHttpForTailnetAndExplainsTlsFailure() {
+        assertEquals(
+            "http://alderaan.meteor-rockhopper.ts.net:2283",
+            client.normalizeBaseUrl("http://alderaan.meteor-rockhopper.ts.net:2283/api"),
+        )
+        assertEquals("http://100.107.162.2:2283", client.normalizeBaseUrl("100.107.162.2:2283"))
+        val tls = client.describeNetworkError(IOException("Unable to parse TLS packet header"))
+        assertTrue(tls.contains("change https:// to http://"))
+        assertEquals("Could not reach Immich: timeout", client.describeNetworkError(IOException("timeout")))
+        assertEquals("Could not reach Immich: network error", client.describeNetworkError(IOException()))
     }
 }

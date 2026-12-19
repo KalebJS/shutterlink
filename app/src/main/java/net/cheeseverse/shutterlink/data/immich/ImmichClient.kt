@@ -127,7 +127,7 @@ class ImmichClient(
         val response = try {
             http.newCall(request).execute()
         } catch (e: IOException) {
-            throw IOException("Could not reach Immich: ${e.message ?: "network error"}", e)
+            throw IOException(describeNetworkError(e), e)
         }
         response.use {
             val text = it.body?.string().orEmpty()
@@ -160,9 +160,20 @@ class ImmichClient(
         val response = try {
             http.newCall(builder.build()).execute()
         } catch (e: IOException) {
-            throw IOException("Could not reach Immich: ${e.message ?: "network error"}", e)
+            throw IOException(describeNetworkError(e), e)
         }
         response.use { return RawResponse(it.code, it.body?.string().orEmpty()) }
+    }
+
+    internal fun describeNetworkError(e: IOException): String {
+        val detail = e.message ?: "network error"
+        val lower = detail.lowercase(Locale.US)
+        val hint = if ("tls packet header" in lower || "wrong_version_number" in lower) {
+            " If this Immich server uses plain HTTP (the default on port 2283), change https:// to http://."
+        } else {
+            ""
+        }
+        return "Could not reach Immich: $detail$hint"
     }
 
     private class StreamRequestBody(private val source: UploadSource) : RequestBody() {
@@ -178,7 +189,7 @@ class ImmichClient(
 
         fun isPrivateHttpHost(rawHost: String): Boolean {
             val host = rawHost.lowercase(Locale.US).trim('[', ']')
-            if (host == "localhost" || host.endsWith(".local") || host == "::1") return true
+            if (host == "localhost" || host.endsWith(".local") || host.endsWith(".ts.net") || host == "::1") return true
             if (host.contains(':')) {
                 return host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe8") ||
                     host.startsWith("fe9") || host.startsWith("fea") || host.startsWith("feb")
@@ -186,7 +197,9 @@ class ImmichClient(
             val parts = host.split('.').mapNotNull { it.toIntOrNull() }
             if (parts.size != 4 || parts.any { it !in 0..255 }) return false
             val (a, b) = parts
-            return a == 10 || a == 127 || (a == 172 && b in 16..31) || (a == 192 && b == 168) || (a == 169 && b == 254)
+            // 100.64.0.0/10 is used by Tailscale; traffic there is encrypted by the tunnel.
+            return a == 10 || a == 127 || (a == 100 && b in 64..127) ||
+                (a == 172 && b in 16..31) || (a == 192 && b == 168) || (a == 169 && b == 254)
         }
     }
 }
