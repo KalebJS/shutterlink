@@ -10,6 +10,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.exifinterface.media.ExifInterface
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
@@ -30,13 +32,35 @@ class RemoteImageLoader(
     private val cacheDir = File(context.filesDir, "image-cache").apply { mkdirs() }
     private val memory = LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory() / 1024 / 8).toInt().coerceAtLeast(8 * 1024))
 
-    private val http: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(4, TimeUnit.SECONDS)
-        .readTimeout(25, TimeUnit.SECONDS)
-        .followRedirects(false)
-        .followSslRedirects(false)
-        .apply { wifiNetwork()?.let { socketFactory(it.socketFactory) } }
-        .build()
+    // The camera's embedded file server chokes under parallel connections, so all network
+    // fetches go through one lock (one request in flight at a time).
+    private val fetchMutex = Mutex()
+
+    @Volatile
+    private var clientNetwork: Network? = null
+    @Volatile
+    private var http: OkHttpClient? = null
+
+    private fun httpFor(network: Network?): OkHttpClient {
+        val existing = http
+        if (existing != null && clientNetwork == network) return existing
+        return synchronized(this) {
+            val again = http
+            if (again != null && clientNetwork == network) return@synchronized again
+            val previous = http
+            val built = OkHttpClient.Builder()
+                .connectTimeout(4, TimeUnit.SECONDS)
+                .readTimeout(25, TimeUnit.SECONDS)
+                .followRedirects(false)
+                .followSslRedirects(false)
+                .apply { if (network != null) socketFactory(network.socketFactory) }
+                .build()
+            clientNetwork = network
+            http = built
+            previous?.connectionPool?.evictAll()
+            built
+        }
+    }
 
     suspend fun load(resourceUrl: String, host: String, filePort: Int = 50001, maxPx: Int = 512): ImageBitmap? =
         withContext(Dispatchers.IO) {
@@ -48,7 +72,7 @@ class RemoteImageLoader(
             val bytes = if (diskFile.isFile && diskFile.length() > 0) {
                 runCatching { diskFile.readBytes() }.getOrNull()
             } else null
-            val payload = bytes ?: runCatching { fetch(target) }.getOrNull() ?: return@withContext null
+            val payload = bytes ?: runCatching { fetchMutex.withLock { fetch(target) } }.getOrNull() ?: return@withContext null
             if (bytes == null) {
                 runCatching { diskFile.writeBytes(payload) }
                 trimCache()
@@ -65,7 +89,7 @@ class RemoteImageLoader(
 
     private fun fetch(url: String): ByteArray {
         val request = Request.Builder().url(url).header("Accept-Encoding", "identity").get().build()
-        http.newCall(request).execute().use { response ->
+        httpFor(wifiNetwork()).newCall(request).execute().use { response ->
             if (!response.isSuccessful) error("HTTP ${response.code}")
             return response.body?.bytes() ?: error("Empty response")
         }

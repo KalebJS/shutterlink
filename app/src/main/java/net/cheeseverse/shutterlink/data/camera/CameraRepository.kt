@@ -1,5 +1,6 @@
 package net.cheeseverse.shutterlink.data.camera
 
+import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -108,6 +109,7 @@ class CameraRepository(
                 newClient.close()
                 throw e
             } catch (e: Exception) {
+                Log.w("Shutterlink", "Connect attempt to ${candidate.host} failed (network=$network)", e)
                 lastError = e
                 newClient.close()
             }
@@ -115,6 +117,7 @@ class CameraRepository(
 
         val message = when (lastError) {
             is CameraConnectionException -> lastError.message.orEmpty()
+            is CameraHttpException -> "The camera answered HTTP ${lastError.code} instead of its control API. On the camera choose “Wi-Fi → New Connection → Remote Shooting & View”, not a send-images mode, then try again."
             is IOException -> "Could not reach a camera. Check that the phone is on the camera’s Wi-Fi and the camera is in “Remote Shooting & View” mode."
             else -> lastError?.message ?: "Could not connect to the camera."
         }
