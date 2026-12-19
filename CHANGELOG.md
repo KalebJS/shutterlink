@@ -1,3 +1,9 @@
+## v2.1.0 (2026-12-18)
+
+### Feat
+
+- add mark-all-processed and incremental camera imports
+
 ## v2.0.3 (2026-12-18)
 
 ### Fix
