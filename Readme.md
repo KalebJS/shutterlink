@@ -79,7 +79,7 @@ Download the latest packaged APK from **[GitHub Releases](https://github.com/Kal
 - `Shutterlink-vX.Y.Z.apk` — installable APK (Android 13 / API 33 or newer)
 - `Shutterlink-vX.Y.Z.apk.sha256` — checksum for the download
 
-Open the APK on the phone and allow installing from the browser or file manager when Android asks. Release APKs are signed with a release keystore when CI signing secrets are configured, and otherwise with the project debug key so they remain sideloadable.
+Open the APK on the phone and allow installing from the browser or file manager when Android asks. Release APKs are signed with the Shutterlink release key, so new releases install as updates over earlier releases signed with the same key.
 
 To build from source instead, see [Build and test](#build-and-test).
 
@@ -185,16 +185,16 @@ git push --follow-tags       # push the release commit and annotated tags
 - **Release** (`.github/workflows/release.yml`) runs when a `v*` tag is pushed. It verifies the tag matches `val appVersionName`, runs tests/coverage/lint, builds the release APK, and publishes a GitHub Release with `Shutterlink-vX.Y.Z.apk` and its `.sha256` checksum.
 - You can also run the Release workflow manually for an existing tag (`gh workflow run release.yml --ref main -f tag=v2.0.0`); the checked-out ref must have the matching `appVersionName`.
 
-Release signing is optional. Add these repository secrets to sign CI release builds with your own keystore; when absent, release builds fall back to the debug signing key so the APK is still installable:
+Release signing is required. CI release builds fail before building if any of these repository secrets is missing, and the workflow rejects an APK signed with the debug certificate:
 
 | Secret | Purpose |
 | --- | --- |
-| `ANDROID_KEYSTORE_BASE64` | Base64-encoded release keystore (`.jks` / `.keystore`) |
+| `ANDROID_KEYSTORE_BASE64` | Base64-encoded release keystore (`.jks` / `.p12`) |
 | `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
 | `ANDROID_KEY_ALIAS` | Key alias |
 | `ANDROID_KEY_PASSWORD` | Key password |
 
-For a local signed release build, export the same values as `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`, then run `./gradlew :app:assembleRelease`.
+For a local signed release build, either export the same values as `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`, or create a gitignored `keystore.properties` at the repo root with `storeFile`, `storePassword`, `keyAlias`, and `keyPassword`, then run `./gradlew :app:assembleRelease`. Without signing config the release build produces an unsigned APK.
 
 ### Regenerating screenshots and branding
 

@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -14,17 +15,40 @@ val appVersionCode = appVersionName.split(".").let { parts ->
     parts[0].toInt() * 10_000 + parts[1].toInt() * 100 + parts[2].toInt()
 }
 
-// Optional release signing for CI/local release builds. When these env vars are absent,
-// release builds fall back to the debug signing key so the APK stays sideloadable.
-val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_FILE").orEmpty()
-val releaseKeystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD").orEmpty()
-val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS").orEmpty()
-val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD").orEmpty()
-val hasReleaseSigning = releaseKeystorePath.isNotBlank() &&
-    releaseKeystorePassword.isNotBlank() &&
-    releaseKeyAlias.isNotBlank() &&
-    releaseKeyPassword.isNotBlank() &&
+// Release signing: env vars (CI) take precedence over a gitignored keystore.properties
+// at the repo root (local release builds). Without complete signing config the release
+// APK stays unsigned; never silently fall back to the debug signing key.
+val releaseSigningProperties = Properties().apply {
+    val propertiesFile = rootProject.file("keystore.properties")
+    if (propertiesFile.isFile) {
+        propertiesFile.inputStream().use(::load)
+    }
+}
+
+fun releaseSigningValue(envName: String, propertyName: String): String =
+    System.getenv(envName)?.takeIf { it.isNotBlank() }
+        ?: releaseSigningProperties.getProperty(propertyName).orEmpty()
+
+val releaseKeystorePath = releaseSigningValue("ANDROID_KEYSTORE_FILE", "storeFile")
+val releaseKeystorePassword = releaseSigningValue("ANDROID_KEYSTORE_PASSWORD", "storePassword")
+val releaseKeyAlias = releaseSigningValue("ANDROID_KEY_ALIAS", "keyAlias")
+val releaseKeyPassword = releaseSigningValue("ANDROID_KEY_PASSWORD", "keyPassword")
+val releaseSigningValues = listOf(
+    releaseKeystorePath,
+    releaseKeystorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword,
+)
+val hasAnyReleaseSigning = releaseSigningValues.any { it.isNotBlank() }
+val hasReleaseSigning = releaseSigningValues.all { it.isNotBlank() } &&
     file(releaseKeystorePath).isFile
+if (hasAnyReleaseSigning && !hasReleaseSigning) {
+    error(
+        "Release signing is incomplete or the keystore file is missing. Set " +
+            "ANDROID_KEYSTORE_FILE, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and " +
+            "ANDROID_KEY_PASSWORD, or all keys in keystore.properties.",
+    )
+}
 
 android {
     namespace = "net.cheeseverse.shutterlink"
@@ -65,11 +89,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = if (hasReleaseSigning) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 

@@ -31,7 +31,8 @@ Single-module Android app (Kotlin, Compose, Material 3) for moving photos/videos
 - AGP 9.5 uses built-in Kotlin: do **not** add the old `org.jetbrains.kotlin.android` plugin. Compose compiler is `org.jetbrains.kotlin.plugin.compose` 2.4.21; Kover is 0.9.11.
 - Deliberately no Hilt, KSP, Room, Navigation Compose, Coil, or kotlinx.serialization. Existing patterns: manual `AppContainer`, raw `SQLiteOpenHelper` (`MediaLibrary.kt`), enum-based navigation in `ui/ShutterlinkApp.kt`, custom `RemoteImageLoader`, OkHttp + `org.json`. Don't add a framework casually.
 - Kover's 90% line gate covers only the pure JVM-testable classes listed in `app/build.gradle.kts` (LUMIX client/protocol/date/validator, Immich client, live HTTP codec/live protocol). Android UI, services, MediaStore, SQLite, and socket servers are outside the JVM gate; there are **no checked-in instrumented tests**. Don't weaken the include list to pass the gate.
-- `local.properties`, `.gradle/`, `.kotlin/`, `.venv/`, `build/` and APKs are untracked; never commit them.
+- `local.properties`, `keystore.properties`, keystore files (`*.jks`, `*.keystore`, `*.p12`), `.gradle/`, `.kotlin/`, `.venv/`, `build/` and APKs are untracked; never commit them.
+- Release APKs must be signed with the project release key. CI requires the four `ANDROID_KEYSTORE_*` / `ANDROID_KEY_*` secrets and rejects debug-signed APKs; missing local signing produces an unsigned release, never a debug-signed one.
 
 ## Architecture and state ownership
 
