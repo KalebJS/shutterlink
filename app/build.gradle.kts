@@ -9,7 +9,7 @@ plugins {
 
 // `cz bump` updates this line (see pyproject.toml). versionCode is derived so every
 // semantic version bump is automatically monotonic for Android installs.
-val appVersionName = "2.0.1"
+val appVersionName = "2.0.2"
 val appVersionCode = appVersionName.split(".").let { parts ->
     require(parts.size >= 3) { "appVersionName must be major.minor.patch" }
     parts[0].toInt() * 10_000 + parts[1].toInt() * 100 + parts[2].toInt()
