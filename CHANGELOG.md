@@ -1,3 +1,12 @@
+## v2.0.3 (2026-12-18)
+
+### Fix
+
+- allow HTTP for Tailscale Immich hosts
+- group camera gallery by date in newest-first order
+- accept GX85 JPEG trailers when validating downloads
+- load camera thumbnails reliably
+
 ## v2.0.2 (2026-12-18)
 
 ### Fix
